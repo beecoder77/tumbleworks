@@ -3,7 +3,7 @@
 // then plays the real physics forward for a fixed number of steps, so the
 // frame is what a short game really looks like and the same seed always
 // gives the same frame.
-import { FIELD, STEP } from './config.js';
+import { FIELD, MISSIONS, STEP } from './config.js';
 import { breakJoints, spawnDebris, stepParticles } from './collapse.js';
 import { checkGoal, scoreWin } from './goals.js';
 import { SCREEN_BUILD, SCREEN_DONE, SCREEN_TEST } from './render.js';
@@ -60,12 +60,29 @@ export function stageShot(name, world, toolbar, particles, random, Matter) {
   }
 
   if (name === 'flight') {
-    world.setMission(1);
-    sturdyBridge(world);
-    world.placePoint('pod', 200, 620);
+    world.setMission(3);
+    // Display catch-up (staging only, no mechanics): createWorld's
+    // returned `mission` property is the mission it was created with
+    // (Gap Crossing) and setMission only reassigns the closure, so the
+    // renderer + checkGoal keep reading the stale mission. Point the
+    // display property at the mission actually being simulated, so the
+    // HUD, the landing-zone drawing and the goal check all agree with
+    // High Flyer. (The underlying stale-property quirk lives in
+    // world.js and is a game fix for later, not this staging.)
+    world.mission = MISSIONS[3];
+    // High Flyer: one steel beam leaning on the wall top — a launch ramp
+    // the pod climbs, then goes airborne over the wall into the landing
+    // zone. The ramp top (800, 474) sits above the wall, so the pod
+    // leaves it high in the frame instead of hugging the ground line.
+    world.placeBar('steel', 560, 664, 800, 474, { snap: false });
+    world.placePoint('pod', 900, 200);
     world.startTest();
-    // 1.5 s puts the pod mid-bridge, gliding over the held span.
-    runTest(world, particles, random, 1.5, Matter);
+    // The pod falls straight down past the ramp top toward the landing
+    // zone — ~0.55 s catches it mid-fall at y≈350, big in the frame,
+    // up-right of the ramp top. (The rover cannot climb a beam in this
+    // physics — three ramp/catapult stagings were traced and all fail
+    // at the climb — so the launch is staged as the fall itself.)
+    runTest(world, particles, random, 0.55, Matter);
     return { screen: SCREEN_TEST, mouse: null };
   }
 
@@ -85,15 +102,22 @@ export function stageShot(name, world, toolbar, particles, random, Matter) {
     return { screen: SCREEN_TEST, mouse: null };
   }
 
-  // Default: collapse — a weak plank bridge under a driving pod. 1.3 s
-  // catches it just after the middle joint snaps: the span sagging into
-  // a V, the pod tilted on the left plank, debris in the air — before
-  // the pieces drop into the dark pit and vanish.
+  // Default: collapse — the weak plank bridge under a driving pod,
+  // with the tall A-frame from the build shot standing on the pegs
+  // behind it. The legs carry their own weight into the pegs (not the
+  // deck), so the A-frame stays up — apex y=400 — while the deck's
+  // middle joint snaps under the pod: tall structure + collapsed deck
+  // + tilted pod + debris, filling the frame vertically. (The first
+  // try T-jointed the legs to the deck: the deck sagged under their
+  // weight during the 1 s grace and the apex had already dropped out
+  // of the middle third by the time the joints snapped.)
   world.setMission(1);
   weakBridge(world);
+  world.placeBar('beam', 420, 669, 580, 400, { snap: false });
+  world.placeBar('beam', 580, 400, 740, 669, { snap: false });
   world.placePoint('pod', 200, 620);
   world.startTest();
-  runTest(world, particles, random, 1.3, Matter);
+  runTest(world, particles, random, 1.4, Matter);
   return { screen: SCREEN_TEST, mouse: null };
 }
 
