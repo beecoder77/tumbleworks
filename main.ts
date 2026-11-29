@@ -1,12 +1,13 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Tumbleworks — a construction-yard physics sandbox (Node 22, standard library only):
+// build a bridge, a tower or a catapult from beams, planks, steel, wheels, rope and balls,
+// then test it under gravity with a driving cargo pod. Joints break under excess stress,
+// structures collapse physically, and the pod either reaches the flag or falls into the
+// pit. The game is this directory's game/ folder, plain static files a desktop browser
+// loads offline (game/index.html and its ES modules, plus vendored matter.js, no network
+// request), and the program hands it in. It copies game/ and screenshots/ from beside
+// this file to /output and writes /output/dossier.json, the summary the judge reads,
+// with the vendored make.fun library. Put your 3 or 4 PNG or JPEG screenshots in
+// screenshots/ (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -21,6 +22,15 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Tumbleworks hands in its own game: refuse early, with the reason on
+// stderr, when the page the browser opens is missing — instead of letting
+// buildDossier report a bare directory with no page in it.
+if (!existsSync(join(here, 'game', 'index.html'))) {
+  console.error("main.ts: game/index.html is missing — the page a browser opens, at game/'s root");
+  process.exit(1);
+}
+console.log(`Tumbleworks: handing in game/ + screenshots/ to ${out}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
